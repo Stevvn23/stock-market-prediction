@@ -106,3 +106,4 @@ run_utc,status,forecast_dates,rows_written,message
 2026-11-28 10:47:53,no_new_rows,AAPL:2026-11-27;MSFT:2026-11-27;NVDA:2026-11-27,0,All forecasts for these dates already exist; nothing added.
 2026-11-28 15:46:52,no_new_rows,AAPL:2026-11-27;MSFT:2026-11-27;NVDA:2026-11-27,0,All forecasts for these dates already exist; nothing added.
 2026-11-28 18:19:37,no_new_rows,AAPL:2026-11-27;MSFT:2026-11-27;NVDA:2026-11-27,0,All forecasts for these dates already exist; nothing added.
+2026-12-01 12:00:07,ok,AAPL:2026-11-30;MSFT:2026-11-30;NVDA:2026-11-30,18,18 forecast rows added.
