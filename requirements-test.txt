@@ -1,0 +1,8 @@
+# Dependencies for the automated tests (no TensorFlow: the tests never load a model).
+# Versions match requirements-ci.txt so the tests run on the same libraries as the daily job.
+numpy==2.4.6
+pandas==3.0.6
+scikit-learn>=1.5,<2.0
+yfinance>=0.2.60,<2.0
+pandas-market-calendars>=5.0,<6.0
+pytest>=8,<10

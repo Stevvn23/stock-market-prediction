@@ -3,7 +3,7 @@
 __pycache__/
 *.py[cod]
 .env
-
+.pytest_cache/
 # OS / editor
 .DS_Store
 Thumbs.db
