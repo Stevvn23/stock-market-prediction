@@ -85,6 +85,42 @@ def add_har_components(df: pd.DataFrame) -> pd.DataFrame:
 # 3. Baseline predictions
 # --------------------------------------------------
 
+def ridge_features(columns) -> list:
+    """The inputs of ridge_last: every feature the LSTM gets (not the HAR helper columns)."""
+    return [c for c in select_feature_columns(columns) if c not in ("h1", "h5", "h20")]
+
+
+def fit_ridge_last(df: pd.DataFrame, y_col: str) -> dict:
+    """
+    The pooled ridge model as plain numbers, so it can be frozen to a JSON file.
+    Scaling and coefficients are fitted on TRAIN; alpha is chosen on VALIDATION. Test is never read.
+    """
+    rows = df[df["split"].isin(["train", "val"])]
+    features = ridge_features(df.columns)
+    train, val = rows[rows["split"] == "train"], rows[rows["split"] == "val"]
+    scaler = StandardScaler().fit(train[features])
+    x_train, x_val = scaler.transform(train[features]), scaler.transform(val[features])
+    rel_train = (train[y_col] - train[LEVEL_COLUMN]).to_numpy()
+    rel_val = (val[y_col] - val[LEVEL_COLUMN]).to_numpy()
+
+    best_alpha, best = None, np.inf
+    for alpha in RIDGE_ALPHAS:
+        err = np.mean((Ridge(alpha=alpha).fit(x_train, rel_train).predict(x_val) - rel_val) ** 2)
+        if err < best:
+            best_alpha, best = alpha, err
+    ridge = Ridge(alpha=best_alpha).fit(x_train, rel_train)
+    return {"y_column": y_col, "level_column": LEVEL_COLUMN, "features": features, "alpha": best_alpha,
+            "scaler_mean": scaler.mean_.tolist(), "scaler_scale": scaler.scale_.tolist(),
+            "coef": ridge.coef_.tolist(), "intercept": float(ridge.intercept_)}
+
+
+def predict_ridge_last(params: dict, rows: pd.DataFrame) -> np.ndarray:
+    """Forecast of the log volatility: the stock's own level plus the predicted change."""
+    x = (rows[params["features"]].to_numpy(dtype=np.float64) - np.array(params["scaler_mean"])) \
+        / np.array(params["scaler_scale"])
+    return rows[params["level_column"]].to_numpy(dtype=np.float64) + x @ np.array(params["coef"]) + params["intercept"]
+
+
 def vol_baselines(df: pd.DataFrame, y_col: str) -> pd.DataFrame:
     """Predictions of every volatility baseline for all rows of train / val / test, fitted on train only."""
     rows = df[df["split"].isin(["train", "val", "test"])]
@@ -105,19 +141,7 @@ def vol_baselines(df: pd.DataFrame, y_col: str) -> pd.DataFrame:
         preds.loc[g.index[~ok], "har"] = tr[y_col].mean()              # only warm-up rows, all inside train
 
     # One pooled model: last-day features -> change from the stock's own volatility level.
-    features = select_feature_columns(df.columns)
-    features = [c for c in features if c not in ("h1", "h5", "h20")]
-    scaler = StandardScaler().fit(train[features])
-    x = {s: scaler.transform(rows.loc[rows["split"] == s, features]) for s in ("train", "val", "test")}
-    rel = {s: (rows.loc[rows["split"] == s, y_col] - rows.loc[rows["split"] == s, LEVEL_COLUMN]).to_numpy()
-           for s in ("train", "val", "test")}
-    best_alpha, best = None, np.inf
-    for alpha in RIDGE_ALPHAS:
-        err = np.mean((Ridge(alpha=alpha).fit(x["train"], rel["train"]).predict(x["val"]) - rel["val"]) ** 2)
-        if err < best:
-            best_alpha, best = alpha, err
-    ridge = Ridge(alpha=best_alpha).fit(x["train"], rel["train"])
-    preds["ridge_last"] = rows[LEVEL_COLUMN] + ridge.predict(scaler.transform(rows[features]))
+    preds["ridge_last"] = predict_ridge_last(fit_ridge_last(df, y_col), rows)
     return preds
 
 
@@ -147,6 +171,19 @@ def block_bootstrap_ratio(num: np.ndarray, den: np.ndarray, block: int, n_boot: 
     ratios = num[idx].mean(axis=1) / den[idx].mean(axis=1)
     lo, hi = np.quantile(ratios, [0.025, 0.975])
     return float(num.mean() / den.mean()), float(lo), float(hi)
+
+
+def block_bootstrap_mean(values: np.ndarray, block: int, n_boot: int = N_BOOT, seed: int = 0):
+    """mean(values) and a 95% moving-block-bootstrap interval. `values` are per-date numbers in date order."""
+    n = len(values)
+    b = max(1, min(block, n))
+    n_blocks = -(-n // b)
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(0, n - b + 1, size=(n_boot, n_blocks))
+    idx = (starts[:, :, None] + np.arange(b)).reshape(n_boot, -1)[:, :n]
+    means = values[idx].mean(axis=1)
+    lo, hi = np.quantile(means, [0.025, 0.975])
+    return float(values.mean()), float(lo), float(hi)
 
 
 def evaluate(df: pd.DataFrame, preds: pd.DataFrame, y_col: str, split: str, horizon: int, ref: str,
