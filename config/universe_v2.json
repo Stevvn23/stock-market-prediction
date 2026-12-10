@@ -1,0 +1,343 @@
+{
+  "version": "v2",
+  "selected_on": "2026-12-09",
+  "rule": "Large US companies spread across the 11 GICS sectors, each with a trading history of at least 10 years. AAPL, MSFT and NVDA are kept so the pooled v2 model can be compared with lstm_v1 on the same stocks.",
+  "caveats": [
+    "A judgment list, not an index membership list. Check each ticker with scripts/scale_test.py before using it.",
+    "Survivorship: these are companies that are large TODAY. Their past price paths are flattered compared with all companies that existed ten years ago, so average-return statistics from this set must not be read as market-wide.",
+    "Corporate actions (spin-offs, mergers, symbol changes) can create jumps in the data. The scale test flags large moves for review.",
+    "SPY is used as a market backdrop (three trailing features). QQQ is a reference only. Neither is a forecast target.",
+    "Large real moves stay in the data on purpose. Removing them would make the backtest look better and the live record would not follow."
+  ],
+  "stocks": [
+    {
+      "ticker": "AAPL",
+      "name": "Apple",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "MSFT",
+      "name": "Microsoft",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "NVDA",
+      "name": "NVIDIA",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "AVGO",
+      "name": "Broadcom",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "ORCL",
+      "name": "Oracle",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "CRM",
+      "name": "Salesforce",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "ADBE",
+      "name": "Adobe",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "CSCO",
+      "name": "Cisco Systems",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "INTC",
+      "name": "Intel",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "QCOM",
+      "name": "Qualcomm",
+      "sector": "Information Technology"
+    },
+    {
+      "ticker": "GOOGL",
+      "name": "Alphabet",
+      "sector": "Communication Services"
+    },
+    {
+      "ticker": "META",
+      "name": "Meta Platforms",
+      "sector": "Communication Services"
+    },
+    {
+      "ticker": "NFLX",
+      "name": "Netflix",
+      "sector": "Communication Services"
+    },
+    {
+      "ticker": "DIS",
+      "name": "Walt Disney",
+      "sector": "Communication Services"
+    },
+    {
+      "ticker": "VZ",
+      "name": "Verizon",
+      "sector": "Communication Services"
+    },
+    {
+      "ticker": "AMZN",
+      "name": "Amazon",
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "ticker": "TSLA",
+      "name": "Tesla",
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "ticker": "HD",
+      "name": "Home Depot",
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "ticker": "MCD",
+      "name": "McDonald's",
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "ticker": "NKE",
+      "name": "Nike",
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "ticker": "SBUX",
+      "name": "Starbucks",
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "ticker": "PG",
+      "name": "Procter & Gamble",
+      "sector": "Consumer Staples"
+    },
+    {
+      "ticker": "KO",
+      "name": "Coca-Cola",
+      "sector": "Consumer Staples"
+    },
+    {
+      "ticker": "PEP",
+      "name": "PepsiCo",
+      "sector": "Consumer Staples"
+    },
+    {
+      "ticker": "WMT",
+      "name": "Walmart",
+      "sector": "Consumer Staples"
+    },
+    {
+      "ticker": "COST",
+      "name": "Costco",
+      "sector": "Consumer Staples"
+    },
+    {
+      "ticker": "JNJ",
+      "name": "Johnson & Johnson",
+      "sector": "Health Care"
+    },
+    {
+      "ticker": "UNH",
+      "name": "UnitedHealth Group",
+      "sector": "Health Care"
+    },
+    {
+      "ticker": "LLY",
+      "name": "Eli Lilly",
+      "sector": "Health Care"
+    },
+    {
+      "ticker": "PFE",
+      "name": "Pfizer",
+      "sector": "Health Care"
+    },
+    {
+      "ticker": "MRK",
+      "name": "Merck",
+      "sector": "Health Care"
+    },
+    {
+      "ticker": "ABBV",
+      "name": "AbbVie",
+      "sector": "Health Care"
+    },
+    {
+      "ticker": "JPM",
+      "name": "JPMorgan Chase",
+      "sector": "Financials"
+    },
+    {
+      "ticker": "BAC",
+      "name": "Bank of America",
+      "sector": "Financials"
+    },
+    {
+      "ticker": "GS",
+      "name": "Goldman Sachs",
+      "sector": "Financials"
+    },
+    {
+      "ticker": "V",
+      "name": "Visa",
+      "sector": "Financials"
+    },
+    {
+      "ticker": "MA",
+      "name": "Mastercard",
+      "sector": "Financials"
+    },
+    {
+      "ticker": "BRK-B",
+      "name": "Berkshire Hathaway (class B)",
+      "sector": "Financials"
+    },
+    {
+      "ticker": "XOM",
+      "name": "Exxon Mobil",
+      "sector": "Energy"
+    },
+    {
+      "ticker": "CVX",
+      "name": "Chevron",
+      "sector": "Energy"
+    },
+    {
+      "ticker": "CAT",
+      "name": "Caterpillar",
+      "sector": "Industrials"
+    },
+    {
+      "ticker": "HON",
+      "name": "Honeywell",
+      "sector": "Industrials"
+    },
+    {
+      "ticker": "UNP",
+      "name": "Union Pacific",
+      "sector": "Industrials"
+    },
+    {
+      "ticker": "LMT",
+      "name": "Lockheed Martin",
+      "sector": "Industrials"
+    },
+    {
+      "ticker": "LIN",
+      "name": "Linde",
+      "sector": "Materials"
+    },
+    {
+      "ticker": "FCX",
+      "name": "Freeport-McMoRan",
+      "sector": "Materials"
+    },
+    {
+      "ticker": "NEE",
+      "name": "NextEra Energy",
+      "sector": "Utilities"
+    },
+    {
+      "ticker": "DUK",
+      "name": "Duke Energy",
+      "sector": "Utilities"
+    },
+    {
+      "ticker": "AMT",
+      "name": "American Tower",
+      "sector": "Real Estate"
+    },
+    {
+      "ticker": "PLD",
+      "name": "Prologis",
+      "sector": "Real Estate"
+    }
+  ],
+  "references": [
+    {
+      "ticker": "SPY",
+      "name": "SPDR S&P 500 ETF Trust",
+      "type": "index_etf"
+    },
+    {
+      "ticker": "QQQ",
+      "name": "Invesco QQQ Trust (Nasdaq-100)",
+      "type": "index_etf"
+    }
+  ],
+  "status": "frozen on 2026-12-10 after scripts/scale_test.py: 52 tickers downloaded, 0 failed, 8 flagged for large single-day moves, all 8 judged to be real events",
+  "reviewed_moves": [
+    {
+      "ticker": "NVDA",
+      "date": "2026-11-23",
+      "move_pct": 31.5,
+      "event": "Board reinstated Jensen Huang as CEO after his resignation on 2026-11-12",
+      "checked": "web"
+    },
+    {
+      "ticker": "INTC",
+      "date": "2026-10-30",
+      "move_pct": -28.6,
+      "event": "Weak Q4 guidance after Q3 results",
+      "checked": "web"
+    },
+    {
+      "ticker": "INTC",
+      "date": "2026-04-23",
+      "move_pct": 27.1,
+      "event": "Q1 2026 results beat estimates",
+      "checked": "web"
+    },
+    {
+      "ticker": "ORCL",
+      "date": "2025-09-10",
+      "move_pct": 35.9,
+      "event": "Earnings with a large rise in contracted backlog",
+      "checked": "memory"
+    },
+    {
+      "ticker": "META",
+      "date": "2022-02-03",
+      "move_pct": -26.4,
+      "event": "Earnings, user growth stalled",
+      "checked": "memory"
+    },
+    {
+      "ticker": "NFLX",
+      "date": "2022-04-20",
+      "move_pct": -35.1,
+      "event": "First subscriber loss in a decade",
+      "checked": "memory"
+    },
+    {
+      "ticker": "UNH",
+      "date": "2025-04-17",
+      "move_pct": -22.4,
+      "event": "Full-year guidance cut",
+      "checked": "memory"
+    },
+    {
+      "ticker": "CVX",
+      "date": "2020-03-18",
+      "move_pct": -22.1,
+      "event": "COVID-19 oil price crash",
+      "checked": "memory"
+    },
+    {
+      "ticker": "FCX",
+      "date": "2020-03-24",
+      "move_pct": 29.7,
+      "event": "COVID-19 rebound in commodities",
+      "checked": "memory"
+    }
+  ],
+  "note": "META also has a second day above 25% that was not printed and has not been checked."
+}
