@@ -1,0 +1,106 @@
+name: Daily forecast v2
+
+# Phase 2 pipeline, separate from the v1 job (daily_forecast.yml), which keeps running unchanged:
+#   restore history -> fetch 50 stocks + SPY/QQQ (strict) -> predict_v2 -> score_v2 -> publish CSVs to the `data` branch.
+# Training is NOT run here. The models are frozen files committed in main/models/ (ridge_pool_v2, baselines_v2, lstm_pool_v2).
+#
+# THE SCHEDULE IS SWITCHED OFF ON PURPOSE. First run it by hand (Actions > Daily forecast v2 > Run workflow) with
+# dry_run = true and look at the log and the artifact. Only when that looks right, remove the leading "#" of the
+# schedule lines below and commit.
+#
+# Times (UTC), staggered after v1 (23:30) so the two jobs rarely push at the same moment. NYSE closes at 20:00 UTC (summer)
+# or 21:00 UTC (winter). The first run is the evening of the session; the others are retries for when Yahoo has not
+# published the newest bar yet. Every run is idempotent: a forecast that already exists is never added again.
+on:
+  # schedule:
+  #   - cron: "50 23 * * 1-5"   # 07:50 MYT, same evening as the session
+  #   - cron: "50 2 * * 2-6"    # retry 1
+  #   - cron: "50 6 * * 2-6"    # retry 2
+  #   - cron: "50 10 * * 2-6"   # retry 3
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run everything but do NOT publish to the data branch (outputs are attached to the run as an artifact)"
+        type: boolean
+        default: true
+      allow_backfill:
+        description: "Development only: also write rows that are not live (is_live=False)"
+        type: boolean
+        default: false
+
+# One run at a time, so two runs can never append to the track record at once. v1 has its own group.
+concurrency:
+  group: daily-forecast-v2
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  forecast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TF_CPP_MIN_LOG_LEVEL: "2"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Check out code and models
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-ci.txt
+
+      - name: Restore v2 history from the data branch
+        run: bash scripts/restore_data_v2.sh
+
+      - name: Fetch prices (strict)
+        id: fetch
+        run: |
+          set +e
+          python src/data/fetch_data_v2.py --period 3y --min-rows 600
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 3 ]; then
+            echo "::warning title=Data not ready::Yahoo data is behind the latest completed session or has a gap. Nothing was saved. A later scheduled run will retry."
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Predict
+        id: predict
+        if: steps.fetch.outputs.exit_code == '0'
+        run: |
+          set +e
+          python src/models/predict_v2.py ${{ inputs.allow_backfill && '--allow-backfill' || '' }}
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 3 ]; then
+            echo "::warning title=No live forecast::The forecast would not be live (session not completed or target session already open). Nothing was written."
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Score live forecasts against realized outcomes
+        if: steps.fetch.outputs.exit_code == '0'
+        run: python src/models/score_v2.py
+
+      - name: Attach the outputs to this run (dry run)
+        if: always() && inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-outputs
+          path: |
+            data/predictions/*_v2.csv
+            results/fetch_v2_report.csv
+          if-no-files-found: warn
+
+      - name: Publish CSVs to the data branch
+        if: always() && !inputs.dry_run
+        run: bash scripts/publish_data_v2.sh
