@@ -200,8 +200,11 @@ def validate_output(df: pd.DataFrame) -> None:
 # 6. Build the whole table (pure function, no file access)
 # --------------------------------------------------
 
-def build_dataset(raw: pd.DataFrame, tickers: list[str], market_ticker: str = MARKET_TICKER,
-                  purge: int = PURGE) -> pd.DataFrame:
+def build_feature_table(raw: pd.DataFrame, tickers: list[str], market_ticker: str = MARKET_TICKER) -> pd.DataFrame:
+    """
+    Features and (where the future is known) targets for every ticker, without any split. This is what the daily job uses:
+    it needs the newest row of each ticker and the 60 rows before it, and nothing else.
+    """
     missing = sorted(set(tickers + [market_ticker]) - set(raw["Ticker"].unique()))
     if missing:
         raise ValueError(f"No price data for: {missing}")
@@ -213,8 +216,12 @@ def build_dataset(raw: pd.DataFrame, tickers: list[str], market_ticker: str = MA
     # Drop warm-up rows (trailing windows not full yet). The latest rows, which have no target yet, stay for inference.
     warmup = df[FEATURE_COLUMNS].isna().any(axis=1)
     log.info("Dropping %d warm-up rows with incomplete features.", warmup.sum())
-    df = df[~warmup].reset_index(drop=True)
+    return df[~warmup].sort_values(["Ticker", "Date"]).reset_index(drop=True)
 
+
+def build_dataset(raw: pd.DataFrame, tickers: list[str], market_ticker: str = MARKET_TICKER,
+                  purge: int = PURGE) -> pd.DataFrame:
+    df = build_feature_table(raw, tickers, market_ticker)
     df = assign_split(df, purge=purge)
     validate_output(df)
 

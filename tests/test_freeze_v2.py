@@ -186,3 +186,20 @@ def test_main_writes_the_model_and_the_coverage_table(df, tmp_path, monkeypatch)
     assert len(saved["features_sha256"]) == 64 and saved["range_calibrated_on"] == ["train", "val"]
     table = pd.read_csv(cov_file)
     assert set(table["split"]) == {"val", "test"} and set(table["measure"]) == {"coverage", "below", "above"}
+
+
+def test_a_frozen_file_is_never_overwritten_by_accident(df, tmp_path, monkeypatch):
+    features = tmp_path / "features_v2.csv"
+    df.drop(columns=["target_realret10", "target_realret21"]).to_csv(features, index=False)
+    model_file = tmp_path / "ridge_pool_v2.json"
+    model_file.write_text("frozen yesterday", encoding="utf-8")
+    argv = ["freeze_v2.py", "--features", str(features), "--model-file", str(model_file),
+            "--coverage-file", str(tmp_path / "cone.csv"), "--n-boot", "20"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit, match="already exists"):
+        fz.main()
+    assert model_file.read_text(encoding="utf-8") == "frozen yesterday"
+
+    monkeypatch.setattr("sys.argv", argv + ["--force"])
+    fz.main()
+    assert json.loads(model_file.read_text(encoding="utf-8"))["model_version"] == "ridge_pool_v2"

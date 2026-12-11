@@ -140,8 +140,12 @@ def main() -> None:
     parser.add_argument("--model-file", type=Path, default=MODEL_FILE)
     parser.add_argument("--coverage-file", type=Path, default=COVERAGE_FILE)
     parser.add_argument("--n-boot", type=int, default=ev.N_BOOT)
+    parser.add_argument("--force", action="store_true", help="overwrite an existing frozen file (a NEW model version)")
     args = parser.parse_args()
 
+    if args.model_file.exists() and not args.force:
+        raise SystemExit(f"{args.model_file} already exists. Frozen files are written once; use --force only for a "
+                         "new model version.")
     if not args.features.exists():
         raise FileNotFoundError(f"{args.features} not found. Run build_features_v2.py first.")
     df = pd.read_csv(args.features, parse_dates=["Date", "target_date10", "target_date21"])
