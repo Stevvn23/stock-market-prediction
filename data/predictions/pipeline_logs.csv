@@ -145,3 +145,4 @@ run_utc,status,forecast_dates,rows_written,message
 2026-12-15 16:55:33,not_live,AAPL:2026-12-14;MSFT:2026-12-14;NVDA:2026-12-14,0,No forecast written. AAPL: the target session 2026-12-15 has already opened | MSFT: the target session 2026-12-15 has already opened | NVDA: the target session 2026-12-15 has already opened
 2026-12-15 22:02:25,ok,AAPL:2026-12-15;MSFT:2026-12-15;NVDA:2026-12-15,18,18 forecast rows added.
 2026-12-16 13:42:08,no_new_rows,AAPL:2026-12-15;MSFT:2026-12-15;NVDA:2026-12-15,0,All forecasts for these dates already exist; nothing added.
+2026-12-16 17:30:41,not_live,AAPL:2026-12-15;MSFT:2026-12-15;NVDA:2026-12-15,0,No forecast written. AAPL: the target session 2026-12-16 has already opened | MSFT: the target session 2026-12-16 has already opened | NVDA: the target session 2026-12-16 has already opened
